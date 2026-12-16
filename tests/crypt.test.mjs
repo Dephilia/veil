@@ -159,6 +159,42 @@ test('decrypt.html inlined crypto is current and decrypts', async () => {
   assert.equal(sha(r.bytes), sha(data));
 });
 
+test('index.html inlined crypto is current', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes(inlineSource()), 'run `npm run build:pages` — index.html is stale');
+});
+
+for (const [label, n, name] of [
+  ['unaligned size', BLOCK_SIZE + 123, 'report.pdf'],
+  ['0 B file', 0, 'empty.txt'],
+  ['non-ASCII name', 1000, 'résumé 履歴書 📄.bin'],
+]) {
+  test(`local mode round-trip with index.html crypto: ${label}`, async () => {
+    const v = loadInlined(new URL('../public/index.html', import.meta.url));
+    const data = rnd(n);
+    const mime = 'application/x-test';
+    const { head, tail } = v.splitCarrier(carrier);
+    const enc = await v.createEncryptor({ pass: PASS, name, mime });
+    const chunks = [head, v.pngChunk(v.CHUNK_HEADER, enc.header)];
+    for (let off = 0; off < data.length; off += v.BLOCK_SIZE) {
+      for (const b of await enc.write(data.subarray(off, off + v.BLOCK_SIZE))) chunks.push(v.pngChunk(v.CHUNK_DATA, b));
+    }
+    const { blocks, trailer } = await enc.finish();
+    for (const b of blocks) chunks.push(v.pngChunk(v.CHUNK_DATA, b));
+    chunks.push(v.pngChunk(v.CHUNK_TRAILER, trailer), tail);
+    const png = new Uint8Array(await new Blob(chunks, { type: 'image/png' }).arrayBuffer());
+
+    const r = await v.decryptContainer(v.openVeil(png), PASS);
+    assert.equal(r.size, n);
+    assert.equal(sha(r.bytes), sha(data));
+    assert.equal(r.name, name);
+    assert.equal(r.mime, mime);
+    const json = Buffer.from(JSON.stringify({ name, mime }));
+    const len = Buffer.alloc(4); len.writeUInt32BE(json.length);
+    assert.equal(r.rootHash, sha(Buffer.concat([len, json, data])));
+  });
+}
+
 test('header v3 layout and validation rejects bad KDF fields', async () => {
   const png = await buildPng(carrier, rnd(100), { pass: PASS });
   const c = openVeil(png);

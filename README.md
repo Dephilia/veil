@@ -3,6 +3,13 @@
 Cloudflare Worker that fetches a file server-side, encrypts it (AES-256-GCM, chained PBKDF2-SHA-256, 6 × 100 000 rounds)
 and hides it in a real PNG (`public/carrier.png`). `public/decrypt.html` restores it fully offline.
 
+## Local mode
+
+The index page also takes a file from your device ("From device"). It is encrypted entirely in the browser with the same
+`src/veil.js` code: the file and passphrase are never sent to the Worker, `/api/hide` is not called and no access token is
+needed. The only request is for `carrier.png` from the site, so the page needs HTTPS (WebCrypto). The same 100 MB cap
+applies, and the whole PNG is held in browser memory before the download starts.
+
 ## Container (v3)
 
 The payload lives in private ancillary chunks placed after the last IDAT, so **no total length has to be known before
@@ -20,7 +27,7 @@ fails the count check and the rootHash.
 
 - `src/veil.js` — the single source of truth for the format (runs in Worker, browser, Node).
 - `src/guard.js` — SSRF guard. `src/index.js` — Worker.
-- `npm run build:pages` inlines `src/veil.js` into `public/decrypt.html` between the `VEIL-CRYPTO` markers. Re-run after editing `veil.js` (a test fails if it is stale).
+- `npm run build:pages` inlines `src/veil.js` into `public/decrypt.html` and `public/index.html` between the `VEIL-CRYPTO` markers. Re-run after editing `veil.js` (a test fails if it is stale).
 - `npm test` — unit tests (needs python3 + PIL). `npm run test:integration` — starts python http.server + two `wrangler dev` instances.
 
 ## Security notes

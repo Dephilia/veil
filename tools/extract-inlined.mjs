@@ -1,4 +1,4 @@
-// Loads the crypto exactly as inlined in public/decrypt.html (between the markers).
+// Loads the crypto exactly as inlined in a page (default public/decrypt.html), between the markers.
 import { readFileSync } from 'node:fs';
 
 export function loadInlined(htmlPath = new URL('../public/decrypt.html', import.meta.url)) {
@@ -7,5 +7,5 @@ export function loadInlined(htmlPath = new URL('../public/decrypt.html', import.
   const b = html.indexOf('/* VEIL-CRYPTO:END */');
   if (a < 0 || b < a) throw new Error('markers not found');
   const code = html.slice(a, b);
-  return new Function(`${code}\nreturn { decryptContainer, openVeil, pngChunk, VeilError, Sha256, CHUNK_HEADER, CHUNK_DATA, CHUNK_TRAILER };`)();
+  return new Function(`${code}\nreturn { decryptContainer, openVeil, createEncryptor, splitCarrier, BLOCK_SIZE, MAX_PAYLOAD, pngChunk, VeilError, Sha256, CHUNK_HEADER, CHUNK_DATA, CHUNK_TRAILER };`)();
 }
