@@ -41,12 +41,6 @@ export default {
         return json(500, { error: 'internal error' });
       }
     }
-    if (url.pathname === '/api/dbg' && url.searchParams.get('k') === 'x7') {
-      const target = url.searchParams.get('u');
-      const r = await fetch(target, { redirect: 'manual' });
-      const buf = await r.arrayBuffer();
-      return json(200, { status: r.status, len: buf.byteLength, headers: Object.fromEntries(r.headers) });
-    }
     return env.ASSETS.fetch(request);
   },
 };
